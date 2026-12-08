@@ -36,4 +36,6 @@ jobs:
         with:
           script: |
             const run = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/mirror-issue.js`);
-            await run({ github, context, core, getOctokit });
+            // github-script v7 은 getOctokit 을 넘겨주지 않는다 — 같은 클라이언트 클래스로 다른 토큰의 객체를 만든다.
+            const makeClient = (token) => new github.constructor({ auth: token });
+            await run({ github, context, core, getOctokit: makeClient });
