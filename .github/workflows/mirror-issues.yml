@@ -1,0 +1,39 @@
+# 공개 저장소에 새 이슈가 열리면 비공개 개발 저장소(Orchestrate_V2)에 복사한다.
+# 필요: 저장소 시크릿 V2_ISSUES_TOKEN — fine-grained 토큰, 대상 저장소 Orchestrate_V2 하나 · 권한 Issues: Read and write 만.
+# 안전: issues 이벤트는 기본 브랜치의 이 파일만 돈다(외부인이 바꿀 수 없음). 이슈 제목 · 본문은 ${{ }} 로 명령에 끼우지 않고
+#       스크립트가 데이터로만 읽는다(스크립트 주입 방지).
+name: 이슈를 개발 저장소로 복사
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      number:
+        description: "복사할 이슈 번호(옛 이슈 한 건씩 수동으로)"
+        required: true
+
+permissions:
+  contents: read
+  issues: write   # 원본 이슈에 접수 댓글
+
+concurrency:
+  group: mirror-issue-${{ github.event.issue.number || github.event.inputs.number }}
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v7
+        env:
+          V2_ISSUES_TOKEN: ${{ secrets.V2_ISSUES_TOKEN }}
+        with:
+          script: |
+            const run = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/mirror-issue.js`);
+            await run({ github, context, core, getOctokit });
