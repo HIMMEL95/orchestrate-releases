@@ -33,7 +33,8 @@ test("새 이슈 → Orchestrate_V2 에 경고 머리 · 원본 링크 · 표식
   assert.deepEqual(r, { created: 600, skipped: null });
   const c = log.created[0];
   assert.equal(c.owner, "HIMMEL95"); assert.equal(c.repo, "Orchestrate_V2");
-  assert.match(c.title, /^\[외부\] 테마 추가 요청 @​someone$/);
+  assert.match(c.title, /^\[외부 · outsider\] 테마 추가 요청 @​someone$/, "제목에 작성자");
+  assert.match(c.body, /작성자: \*\*outsider\*\* \(https:\/\/github\.com\/outsider\)/, "본문에 작성자");
   assert.match(c.body, /신뢰하지 않는 입력/);
   assert.match(c.body, /issues\/8/);
   assert.match(c.body, /<!-- mirror-of:HIMMEL95\/orchestrate-releases#8 -->/);
@@ -72,7 +73,7 @@ test("토큰 없음 · PR 은 복사하지 않는다", async () => {
 
 test("긴 본문 · 빈 제목", () => {
   const t = run.mirrorTitle({ title: "\n" });
-  assert.equal(t, "[외부] (제목 없음)");
+  assert.equal(t, "[외부 · 알 수 없음] (제목 없음)");
   const b = run.mirrorBody(SRC, { ...ISSUE, body: "x".repeat(70000) });
   assert.ok(b.length < 61000 && /잘랐습니다/.test(b));
 });
