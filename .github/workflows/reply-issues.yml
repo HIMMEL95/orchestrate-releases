@@ -1,0 +1,35 @@
+# 개발 저장소(Orchestrate_V2)에서 「완료」로 닫힌 복사 이슈를 찾아 이 저장소의 원본 이슈에 답하고 닫는다(mirror-issues.yml 의 반대 방향).
+# 새 토큰이 필요 없다: V2 읽기 · 라벨 = 기존 시크릿 V2_ISSUES_TOKEN(Orchestrate_V2 Issues 읽기/쓰기), 원본 댓글 · 닫기 = 이 저장소 GITHUB_TOKEN.
+# 공개로 나가는 글 = 정해진 문구 + V2 에서 저장소 사람이 `/reply` 로 시작해 쓴 댓글뿐(reply-issue.js).
+name: 완료된 이슈에 원본 답하기
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # 1시간마다
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write   # 원본 이슈에 댓글 · 닫기
+
+concurrency:
+  group: reply-issues
+  cancel-in-progress: false
+
+jobs:
+  reply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v7
+        env:
+          V2_ISSUES_TOKEN: ${{ secrets.V2_ISSUES_TOKEN }}
+        with:
+          script: |
+            const run = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/reply-issue.js`);
+            const makeClient = (token) => new github.constructor({ auth: token });
+            await run({ github, context, core, getOctokit: makeClient });
